@@ -1,0 +1,20 @@
+# BD efímera para tests que requieren dialecto postgres (Ronda 7.1, lección W99).
+# Uso:
+#   docker compose -f docker-compose.tests.yml up -d test-db
+#   AEO_TESTS_ALLOW_REMOTE_DB=1 DATABASE_URL=postgres://aeo:aeo@test-db:5432/aeo_test \
+#     docker compose -f docker-compose.yml -f docker-compose.tests.yml run --rm --no-deps app pytest
+services:
+  test-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: aeo
+      POSTGRES_PASSWORD: aeo
+      POSTGRES_DB: aeo_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aeo -d aeo_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+    restart: "no"

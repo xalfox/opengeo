@@ -1,0 +1,48 @@
+server {
+  listen 80;
+  server_name _;
+  root /usr/share/nginx/html;
+  index index.html;
+
+  # API: forward the caller's own credentials (session cookie passes through
+  # automatically; machine callers send Authorization / X-API-Key themselves).
+  # Do NOT inject the master key — app-level auth (session or key) is the gate
+  # (R1, Ronda 7). Same policy as /mcp below.
+  location /api/ {
+    proxy_pass http://app:8000/api/;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header Authorization $http_authorization;
+    proxy_set_header X-API-Key $http_x_api_key;
+    proxy_read_timeout 300s;
+  }
+
+  # MCP Streamable HTTP — clients must send Authorization Bearer / X-API-Key
+  # (do NOT inject the key; external agents authenticate themselves).
+  location /mcp {
+    proxy_pass http://app:8000/mcp;
+    proxy_http_version 1.1;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-Host $http_host;
+    proxy_set_header Authorization $http_authorization;
+    proxy_set_header X-API-Key $http_x_api_key;
+    proxy_buffering off;
+    proxy_cache off;
+    proxy_read_timeout 300s;
+  }
+
+  location /health {
+    proxy_pass http://app:8000/health;
+  }
+
+  location / {
+    try_files $uri $uri/ /index.html;
+  }
+}

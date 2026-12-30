@@ -1,0 +1,16 @@
+# Production overlay: no dev bind-mounts, API not published publicly (use web/nginx).
+# `!override` is required — Compose merge for ports/profiles is additive.
+services:
+  app:
+    volumes: !override
+      - ./app/config:/app/config
+      - aeo-backup-status:/var/lib/aeo-backup:ro
+    ports: !override []
+    environment:
+      AEO_ENV: production
+      AUTH_COOKIE_SECURE: "true"
+      AEO_REQUIRE_USER_SESSION: "true"
+      AEO_DEMO_MODE: "false"
+
+  web:
+    profiles: !override []

@@ -1,0 +1,238 @@
+export type MetricDirection = "higher_better" | "lower_better" | "contextual";
+
+export type MetricDefinition = {
+  id: string;
+  label: string;
+  shortDefinition: string;
+  interpretation: string;
+  formula?: string;
+  denominator?: string;
+  direction: MetricDirection;
+  limitations?: string;
+  source?: string;
+};
+
+/** Typed catalog for KPI / health tooltips. Aligned with docs/GUIDE.md. */
+export const METRICS: Record<string, MetricDefinition> = {
+  brand_visibility_rate: {
+    id: "brand_visibility_rate",
+    label: "Visibilidad de marca",
+    shortDefinition: "% de observaciones (prompt × motor) donde la marca es visible (mención o cita).",
+    interpretation: "Calificación de visibilidad tipo digest AEO: General = agregado ponderado; por motor en badges.",
+    formula: "Σ visible / Σ prompts (por motor; General = pool de todos los motores)",
+    denominator: "Observaciones SERP/LLM del scope",
+    direction: "higher_better",
+    limitations: "No es cuota frente a competidores. Gemini ya entra en ingesta LLM (DataForSEO).",
+    source: "AIO + LLM presence",
+  },
+  mention_share_of_voice: {
+    id: "mention_share_of_voice",
+    label: "Cuota de voz (menciones)",
+    shortDefinition: "Share de menciones de tu marca vs menciones de competidores en el set.",
+    interpretation: "Cuota de voz del digest de competencia: menciones propias / (propias + competidores).",
+    formula: "menciones_marca / (menciones_marca + menciones_competidores)",
+    denominator: "Menciones de marca detectadas (marca visible + dominios en competitors_json)",
+    direction: "higher_better",
+    limitations: "Distinto de citation SoV; depende de extracción de competidores en cada respuesta.",
+    source: "AIO + LLM brand mentions",
+  },
+  classic_sov: {
+    id: "classic_sov",
+    label: "Classic SERP SoV",
+    shortDefinition: "Share de visibilidad orgánica ponderada (rank × volumen).",
+    interpretation: "Cuánta «real estate» orgánica captura la marca frente a otros dominios.",
+    formula: "Σ(peso_rank × volumen) marca / Σ todos",
+    denominator: "Todos los resultados orgánicos observados en el set",
+    direction: "higher_better",
+    limitations: "No mide AIO ni LLM; depende de volumen de búsqueda estimado. Diagnóstico orgánico, no el «General» del digest AEO.",
+    source: "SERP organic",
+  },
+  share_of_voice: {
+    id: "share_of_voice",
+    label: "AEO citation SoV",
+    shortDefinition: "Citas propias / universo de citas del mismo periodo.",
+    interpretation: "Una cita es una aparición en references (SERP) o sources (LLM). El universo es el último snapshot de cada prompt × motor × cohorte. Propia = dominio mapeado al dominio propio.",
+    formula: "citas(dominio_propio) / SUM(citas) en competitor_sov del periodo",
+    denominator: "SERP + LLM, sin deduplicar URL, sin vertexaisearch",
+    direction: "higher_better",
+    limitations: "Estable ante cambios de tamaño del catálogo; no es cuota de menciones de marca.",
+    source: "AIO + LLM citations",
+  },
+  owned_citation_count: {
+    id: "owned_citation_count",
+    label: "Citas propias",
+    shortDefinition: "Citas propias del mismo universo que el citation SoV.",
+    interpretation: "Mismo numerador en Hoy, Ejecutivo, Citas, Competidores y la API.",
+    formula: "SUM(citations) donde domain = dominio_propio",
+    denominator: "Universo del periodo (y del motor, si el filtro está activo)",
+    direction: "higher_better",
+    source: "AIO + LLM citations",
+  },
+  owned_citation_share: {
+    id: "owned_citation_share",
+    label: "Share citas propias",
+    shortDefinition: "Igual que citation SoV: propias / universo del periodo y del filtro.",
+    interpretation: "No excluye earned ni otros tipos de fuente del denominador.",
+    formula: "citation_counts_for_period.own / universe",
+    direction: "higher_better",
+    source: "Informe de citas",
+  },
+  owned_unique_urls: {
+    id: "owned_unique_urls",
+    label: "URLs propias únicas",
+    shortDefinition: "Número de URLs propias distintas citadas en el periodo.",
+    interpretation: "Diversidad de piezas citables que ya entran en AIO/LLM.",
+    formula: "COUNT DISTINCT url propia",
+    direction: "higher_better",
+    source: "Informe de citas",
+  },
+  citation_share_of_voice: {
+    id: "citation_share_of_voice",
+    label: "AEO citation SoV",
+    shortDefinition: "Alias de share_of_voice (citaciones).",
+    interpretation: "Mismo valor que AEO citation SoV; nombre explícito para no confundir con cuota de menciones.",
+    formula: "citas_marca / citas_totales",
+    denominator: "Citas observadas en el set",
+    direction: "higher_better",
+    source: "AIO + LLM citations",
+  },
+  gap_vs_tracked_rival_pp: {
+    id: "gap_vs_tracked_rival_pp",
+    label: "Gap vs rival trackeado",
+    shortDefinition: "Share de citas de la marca menos el rival trackeado con más citas.",
+    interpretation: "Solo el conjunto en seguimiento. Distinto del gap vs rival del universo.",
+    formula: "share_marca − share_rival_trackeado",
+    direction: "higher_better",
+    source: "AEO citation SoV",
+  },
+  gap_vs_rival_pp: {
+    id: "gap_vs_rival_pp",
+    label: "Gap vs rival",
+    shortDefinition:
+      "Share de citas de la marca menos el competidor tracked con más citas (puntos porcentuales).",
+    interpretation:
+      "Positivo = la marca va por delante; negativo = el rival tracked va delante. Mismo KPI en Hoy, Visibilidad, Competidores y Ejecutivo.",
+    formula: "share_marca − share_competidor_tracked_top",
+    direction: "higher_better",
+    limitations: "El rival tracked #1 puede cambiar entre periodos; no usa dominios discovered ni plataformas.",
+    source: "AEO citation SoV",
+  },
+  aio_present_rate: {
+    id: "aio_present_rate",
+    label: "AIO availability",
+    shortDefinition: "% de prompts donde Google mostró un bloque AI Overview.",
+    interpretation: "Disponibilidad del bloque AIO — no implica cita de marca.",
+    formula: "aio_present / serp_prompts",
+    denominator: "Prompts SERP observados en el scope",
+    direction: "contextual",
+    limitations: "No confundir con Brand citation in AIO.",
+    source: "Google AIO",
+  },
+  serp_citation_rate: {
+    id: "serp_citation_rate",
+    label: "Brand citation in AIO",
+    shortDefinition: "% de prompts donde la marca aparece citada dentro del AIO.",
+    interpretation: "Visibilidad de marca en AI Overview cuando el bloque existe o en el set SERP.",
+    formula: "serp_cited / serp_prompts",
+    denominator: "Prompts SERP observados",
+    direction: "higher_better",
+    source: "Google AIO",
+  },
+  llm_mention_rate: {
+    id: "llm_mention_rate",
+    label: "LLM mentions",
+    shortDefinition: "% de respuestas LLM que mencionan la marca.",
+    interpretation: "Presencia nominal en ChatGPT/Perplexity (sin exigir URL).",
+    formula: "llm_mentioned / llm_responses",
+    denominator: "Respuestas LLM observadas",
+    direction: "higher_better",
+    source: "ChatGPT / Perplexity",
+  },
+  llm_citation_rate: {
+    id: "llm_citation_rate",
+    label: "LLM citations",
+    shortDefinition: "% de respuestas LLM con fuente de la marca (casi solo Perplexity).",
+    interpretation: "Cita con URL/dominio de la marca en la respuesta.",
+    formula: "llm_cited / llm_responses",
+    denominator: "Respuestas LLM observadas",
+    direction: "higher_better",
+    limitations:
+      "ChatGPT casi nunca expone fuentes en DataForSEO; la métrica de citaciones LLM depende de Perplexity. No interpretar un 0% en ChatGPT como ausencia de mención.",
+    source: "LLM sources (Perplexity)",
+  },
+  serp_coverage: {
+    id: "serp_coverage",
+    label: "Cobertura SERP",
+    shortDefinition: "Prompts SERP procesados vs planificados en la corrida.",
+    interpretation: "done/planned; rate bajo indica corrida parcial o fallos.",
+    formula: "n_serp_calls / n_serp_planned",
+    direction: "higher_better",
+    source: "runs",
+  },
+  llm_coverage: {
+    id: "llm_coverage",
+    label: "Cobertura LLM",
+    shortDefinition: "Respuestas LLM obtenidas vs planificadas.",
+    interpretation: "done/planned del tramo LLM de la corrida (o híbrida).",
+    formula: "n_llm_calls / n_llm_planned",
+    direction: "higher_better",
+    source: "runs",
+  },
+  brand_index_mentions: {
+    id: "brand_index_mentions",
+    label: "Citas en el índice",
+    shortDefinition: "Respuestas de Google AI Overview que citan el dominio propio en el índice de DataForSEO.",
+    interpretation: "Foto semanal del corpus, no las citas del set de prompts.",
+    formula: "aggregated_metrics.total.mentions con search_scope sources",
+    denominator: "Índice LLM Mentions, Google, locale del mercado",
+    direction: "higher_better",
+    limitations: "ChatGPT en este índice solo existe para Estados Unidos e inglés, y no entra en el snapshot.",
+    source: "DataForSEO LLM Mentions target_metrics",
+  },
+  brand_index_ai_volume: {
+    id: "brand_index_ai_volume",
+    label: "Volumen AI de las citas",
+    shortDefinition: "Volumen de búsqueda AI sumado de las citas del dominio en el índice.",
+    interpretation: "Potencial de las preguntas en las que el dominio aparece como fuente.",
+    direction: "higher_better",
+    source: "DataForSEO LLM Mentions",
+  },
+  brand_index_urls: {
+    id: "brand_index_urls",
+    label: "URLs propias en el índice",
+    shortDefinition: "URLs distintas del dominio propio o de un perfil propio guardadas en el snapshot.",
+    interpretation: "Perfiles de LinkedIn, YouTube, X o Crunchbase solo cuentan si salen como fuente de una respuesta que ya cita el dominio.",
+    direction: "higher_better",
+    source: "LLM Mentions search_mentions",
+  },
+  brand_index_coverage: {
+    id: "brand_index_coverage",
+    label: "Cobertura del detalle",
+    shortDefinition: "Respuestas guardadas frente al total del índice.",
+    interpretation: "Si el total supera el tope, el detalle es el tramo de mayor volumen AI.",
+    formula: "filas guardadas / total_count",
+    direction: "contextual",
+    source: "LLM Mentions search_mentions",
+  },
+  active_catalog: {
+    id: "active_catalog",
+    label: "Catálogo activo",
+    shortDefinition: "Número de prompts activos en el catálogo.",
+    interpretation: "Tamaño del set operativo; rates usan observados, no este número.",
+    direction: "contextual",
+    source: "prompts",
+  },
+  comparable_to_previous: {
+    id: "comparable_to_previous",
+    label: "Comparable vs anterior",
+    shortDefinition: "Overlap de prompts ≥80% con la corrida ok anterior.",
+    interpretation: "Si no es comparable, evita leer deltas WoW como señal fuerte.",
+    direction: "contextual",
+    limitations: "Confianza LFL: comparable / weak / incomparable en Compare.",
+    source: "data_health",
+  },
+};
+
+export function getMetric(id: string): MetricDefinition | undefined {
+  return METRICS[id];
+}

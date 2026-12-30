@@ -1,0 +1,52 @@
+export const theme = {
+  ink: "#0F172A",
+  signal: "#2563EB",
+  amber: "#DBEAFE",
+  // Compatibility aliases used by existing dashboard styles.
+  green400: "#2563EB",
+  lime300: "#DBEAFE",
+  black: "#0F172A",
+  gray100: "#F8FAFC",
+  gray300: "#E2E8F0",
+  white: "#FFFFFF",
+  font: "'Inter', system-ui, sans-serif",
+  display: "'Inter', system-ui, sans-serif",
+  danger: "#DC2626",
+  warn: "#FFFBEB",
+  warnText: "#92400E",
+  success: "#059669",
+  chart: ["#2563EB", "#0EA5E9", "#6366F1", "#14B8A6", "#64748B", "#0F172A", "#94A3B8", "#CBD5E1"],
+  radius: {
+    sm: 8,
+    md: 10,
+    lg: 12,
+  },
+  space: {
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 20,
+    xxl: 24,
+  },
+  controlHeight: 36,
+  sidebarWidth: 248,
+  topbarHeight: 56,
+  type: {
+    kicker: 12,
+    body: 14,
+    section: 16,
+    pageTitle: 20,
+    appTitle: 18,
+    kpiValue: 28,
+  },
+  surface: {
+    canvas: "#F8FAFC",
+    card: "#FFFFFF",
+    sidebar: "#FFFFFF",
+    topbar: "#FFFFFF",
+    border: "#E2E8F0",
+  },
+};
+
+export type OpenGeoTheme = typeof theme;

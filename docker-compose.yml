@@ -1,0 +1,128 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aeo}
+      POSTGRES_USER: ${POSTGRES_USER:-aeo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - aeo-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aeo} -d ${POSTGRES_DB:-aeo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build: ./app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATAFORSEO_LOGIN: ${DATAFORSEO_LOGIN}
+      DATAFORSEO_PASSWORD: ${DATAFORSEO_PASSWORD}
+      AEO_API_KEY: ${AEO_API_KEY:?Set AEO_API_KEY in .env}
+      AEO_ADMIN_KEY: ${AEO_ADMIN_KEY:-}
+      AEO_BOOTSTRAP_ADMIN_EMAIL: ${AEO_BOOTSTRAP_ADMIN_EMAIL:-}
+      AEO_BOOTSTRAP_ADMIN_PASSWORD: ${AEO_BOOTSTRAP_ADMIN_PASSWORD:-}
+      AUTH_ALLOWED_DOMAINS: ${AUTH_ALLOWED_DOMAINS:-example.com}
+      AUTH_SESSION_DAYS: ${AUTH_SESSION_DAYS:-14}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AEO_REQUIRE_USER_SESSION: ${AEO_REQUIRE_USER_SESSION:-true}
+      AEO_ALLOW_ANONYMOUS: ${AEO_ALLOW_ANONYMOUS:-false}
+      AEO_TRUSTED_PROXIES: ${AEO_TRUSTED_PROXIES:-172.16.0.0/12,10.0.0.0/8,192.168.0.0/16}
+      AEO_INSTALL_TOKEN: ${AEO_INSTALL_TOKEN:-}
+      AEO_DEMO_MODE: ${AEO_DEMO_MODE:-false}
+      AEO_ENV: ${AEO_ENV:-development}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      BRAND_ID: ${BRAND_ID:-acme}
+      BRAND_NAME: ${BRAND_NAME:-Acme}
+      BRAND_DOMAIN: ${BRAND_DOMAIN:-acme.example}
+      BASE_MARKET_ID: ${BASE_MARKET_ID:-es}
+      AEO_PUBLIC_BASE_URL: ${AEO_PUBLIC_BASE_URL:-}
+      FEATURE_BRAND_INDEX: ${FEATURE_BRAND_INDEX:-0}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-aeo}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aeo}
+      WEEKLY_BUDGET_EUR: ${WEEKLY_BUDGET_EUR:-25}
+      DAILY_BUDGET_EUR: ${DAILY_BUDGET_EUR:-5}
+      MONTHLY_BUDGET_USD: ${MONTHLY_BUDGET_USD:-100}
+      RUN_CRON: ${RUN_CRON:-0 6 * * 1}
+      RUN_CRON_WEEKLY: ${RUN_CRON_WEEKLY:-0 6 * * 1}
+      RUN_CRON_MONTHLY_PRIMARY: ${RUN_CRON_MONTHLY_PRIMARY:-0 6 28-31 * *}
+      RUN_CRON_MONTHLY_FALLBACK: ${RUN_CRON_MONTHLY_FALLBACK:-0 6 1 * *}
+      # Legacy (unused by crontab; kept for older .env files)
+      RUN_CRON_SERP: ${RUN_CRON_SERP:-0 6 * * *}
+      RUN_CRON_LLM: ${RUN_CRON_LLM:-0 6 * * 1}
+      SERP_METHOD: ${SERP_METHOD:-standard}
+      SERP_POLL_INTERVAL_S: ${SERP_POLL_INTERVAL_S:-3}
+      SERP_POLL_MAX_ATTEMPTS: ${SERP_POLL_MAX_ATTEMPTS:-400}
+      RUN_STALE_MINUTES: ${RUN_STALE_MINUTES:-30}
+      SERP_CONCURRENCY: ${SERP_CONCURRENCY:-2}
+      LLM_CONCURRENCY: ${LLM_CONCURRENCY:-2}
+      LLM_GEMINI_CONCURRENCY: ${LLM_GEMINI_CONCURRENCY:-1}
+      RUN_AUTO_RETRY_MAX: ${RUN_AUTO_RETRY_MAX:-3}
+      RUN_AUTO_RETRY_PAUSE_S: ${RUN_AUTO_RETRY_PAUSE_S:-5}
+      LLM_REFORMULATE_MODEL: ${LLM_REFORMULATE_MODEL:-gpt-4o}
+      LLM_CHATGPT_MODEL: ${LLM_CHATGPT_MODEL:-gpt-4.1}
+      LLM_GEMINI_MODEL: ${LLM_GEMINI_MODEL:-gemini-2.5-flash}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-https://openrouter.ai/api/v1}
+      OPENROUTER_MODEL_CHEAP: ${OPENROUTER_MODEL_CHEAP:-openai/gpt-4o-mini}
+      OPENROUTER_MODEL_DEFAULT: ${OPENROUTER_MODEL_DEFAULT:-openai/gpt-4o-mini}
+      AEO_SECRETS_KEY: ${AEO_SECRETS_KEY:?Set AEO_SECRETS_KEY in .env}
+      BACKUP_STATUS_FILE: /var/lib/aeo-backup/status.json
+      BACKUP_CRON: ${BACKUP_CRON:-0 3 * * *}
+    volumes:
+      - ./app/config:/app/config
+      # Optional: allow Sistema to sync AEO_API_KEY into host .env
+      - ./.env:/app/.env.host
+      - aeo-backup-status:/var/lib/aeo-backup:ro
+    ports:
+      - "127.0.0.1:${AEO_API_PORT:-8100}:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_BRAND_NAME: ${BRAND_NAME:-Acme}
+        VITE_BRAND_DOMAIN: ${BRAND_DOMAIN:-acme.example}
+        VITE_FEATURE_BRAND_INDEX: ${FEATURE_BRAND_INDEX:-0}
+    depends_on:
+      - app
+    environment:
+      AEO_API_KEY: ${AEO_API_KEY:-}
+    ports:
+      - "127.0.0.1:${AEO_WEB_PORT:-8180}:80"
+    restart: unless-stopped
+    profiles:
+      - ui
+
+  backup:
+    build: ./backup
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-aeo}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aeo}
+      BACKUP_CRON: ${BACKUP_CRON:-0 3 * * *}
+      BACKUP_STATUS_DIR: /var/lib/aeo-backup
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      S3_REGION: ${S3_REGION:-eu2}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    volumes:
+      - aeo-backup-status:/var/lib/aeo-backup
+    restart: unless-stopped
+
+volumes:
+  aeo-pg-data: {}
+  aeo-backup-status: {}

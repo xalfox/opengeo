@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Run aeo CLI tools with the project venv (no manual activate needed).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PY="$ROOT/app/.venv/bin/python3"
+if [[ ! -x "$PY" ]]; then
+  echo "Missing venv at app/.venv — run: cd app && python3 -m venv .venv && .venv/bin/pip install -e ."
+  exit 1
+fi
+cd "$ROOT/app"
+exec "$PY" "$@"

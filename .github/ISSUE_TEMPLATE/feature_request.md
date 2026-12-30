@@ -1,0 +1,13 @@
+---
+name: Feature request
+about: Propose an improvement
+labels: enhancement
+---
+
+## Problem
+
+## Proposed change
+
+## Alternatives considered
+
+## Additional context

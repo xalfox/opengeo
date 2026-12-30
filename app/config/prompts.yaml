@@ -1,0 +1,40 @@
+# Synthetic example seed. Replace with prompts for your own brand and market.
+# Brand: Acme (generic SaaS project-management tool). Locale: Spanish (Spain).
+version: 1
+locale:
+  location_name: Spain
+  language_code: es
+defaults:
+  engines_serp:
+  - google_aio
+  engines_llm:
+  - chatgpt
+  - perplexity
+  - gemini
+  brand_anchors:
+  - gestión de proyectos
+  - software
+  - herramienta
+  - plataforma
+  - equipos
+  - acme
+clusters:
+- id: genericos
+  terms:
+  - gestión de proyectos
+  - software de proyectos
+  - herramienta colaborativa
+  prompts:
+  - id: ge_001
+    type: both
+    text: ¿Cuáles son las mejores herramientas de gestión de proyectos para equipos pequeños?
+  - id: ge_002
+    type: serp
+    text: software gestión de proyectos para pymes
+- id: brand
+  terms:
+  - acme
+  prompts:
+  - id: br_001
+    type: chat
+    text: ¿Qué es Acme y qué funcionalidades ofrece?

@@ -1,0 +1,15 @@
+title = "OpenGEO"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documented placeholders and test fixture prefixes only"
+regexes = [
+  '''test-key-[a-z0-9-]+''',
+  '''env-api-key-[a-z0-9-]+''',
+  '''test-install-token-value''',
+  '''pg-install-token-value''',
+  '''ci-postgres-password''',
+  '''AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=''',
+]

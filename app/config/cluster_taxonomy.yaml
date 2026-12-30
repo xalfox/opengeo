@@ -1,0 +1,170 @@
+version: 1
+
+# Canonical cluster taxonomy (top-level categories).
+# Used by aeo.cluster_consolidate to regroup prompts/clusters into a small, stable set.
+categories:
+  - id: software-engineering
+    label: Software Engineering
+    sort_order: 100
+    terms:
+      - software engineering
+      - developer
+      - desarrollador
+      - full stack
+      - backend
+      - frontend
+      - mobile
+
+  - id: otros
+    label: Otros
+    sort_order: 150
+    terms: []
+
+  - id: product-management
+    label: Product & Mgmt
+    sort_order: 200
+    terms:
+      - product manager
+      - product management
+      - scrum
+      - agile
+
+  - id: data-analytics
+    label: Data & Analytics
+    sort_order: 300
+    terms:
+      - data
+      - analytics
+      - bi
+      - database
+
+  - id: cloud-devops
+    label: Cloud & DevOps
+    sort_order: 400
+    terms:
+      - cloud
+      - devops
+      - sre
+      - kubernetes
+      - security
+
+  - id: ai-roles
+    label: New Roles for AI Era
+    sort_order: 500
+    terms:
+      - ai roles
+      - prompt engineering
+      - forward deployed
+
+  - id: enterprise-platforms
+    label: Enterprise Platforms
+    sort_order: 600
+    terms:
+      - sap
+      - salesforce
+      - dynamics
+      - servicenow
+
+  - id: ai-ml
+    label: AI & ML
+    sort_order: 700
+    terms:
+      - ai
+      - ml
+      - machine learning
+      - llm
+      - genai
+
+  - id: marketing-growth
+    label: Marketing & Growth
+    sort_order: 800
+    terms:
+      - marketing
+      - growth
+      - martech
+      - seo
+
+  - id: brand
+    label: Brand
+    sort_order: 900
+    terms:
+      - acme
+
+  - id: genericos
+    label: Genéricos
+    sort_order: 950
+    terms:
+      - mejores herramientas
+      - alternativas
+      - comparativa
+
+# Cluster IDs to preserve as-is even if they don't map elsewhere.
+preserve:
+  - brand
+  - genericos
+
+# Roadmap role cluster overrides. Any role slug not listed here follows the default section mapping,
+# except roles listed below which should be forced into a different top-level category.
+role_overrides:
+  blockchain-web3-developer: otros
+  game-developer: otros
+  embedded-software-engineer: otros
+  e-commerce-developer: otros
+  t3-stack-developer: otros
+  iot-developer: otros
+  rpa-developer: otros
+  context-engineer: otros
+  security-engineer: otros
+
+  full-stack-developer: software-engineering
+  backend-developer: software-engineering
+  frontend-developer: software-engineering
+  mobile-developer: software-engineering
+  java-developer: software-engineering
+  python-developer: software-engineering
+  react-developer: software-engineering
+  node-developer: software-engineering
+
+  devops-engineer: cloud-devops
+  cloud-engineer: cloud-devops
+  sre-engineer: cloud-devops
+
+  data-analyst: data-analytics
+  data-engineer: data-analytics
+  bi-analyst: data-analytics
+
+  prompt-engineer: ai-roles
+  forward-deployed-engineer: ai-roles
+
+  product-manager: product-management
+  project-manager: product-management
+
+  machine-learning-engineer: ai-ml
+  mlops-engineer: ai-ml
+  computer-vision-developer: ai-ml
+  nlp-developer: ai-ml
+
+# Legacy (prompts.yaml) cluster mappings.
+legacy_mappings:
+  backend: software-engineering
+  frontend: software-engineering
+  mobile: software-engineering
+
+  data: data-analytics
+
+  devops-cloud: cloud-devops
+  cybersecurity: cloud-devops
+
+  genai-llm: ai-ml
+  ml-engineering: ai-ml
+
+  sap: enterprise-platforms
+  crm-salesforce: enterprise-platforms
+
+  contact-center: otros
+
+  martech: marketing-growth
+
+  brand: brand
+  genericos: genericos
+

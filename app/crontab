@@ -1,0 +1,3 @@
+${RUN_CRON_WEEKLY} cd /app && python -m aeo.run --mode all --schedule weekly >> /proc/1/fd/1 2>&1
+${RUN_CRON_MONTHLY_PRIMARY} cd /app && python -m aeo.run --mode all --schedule monthly-primary >> /proc/1/fd/1 2>&1
+${RUN_CRON_MONTHLY_FALLBACK} cd /app && python -m aeo.run --mode all --schedule monthly-fallback >> /proc/1/fd/1 2>&1

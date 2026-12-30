@@ -1,0 +1,35 @@
+[project]
+name = "opengeo"
+version = "1.0.0"
+description = "Open source GEO/AEO visibility monitor"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "httpx>=0.27.0",
+    "pyyaml>=6.0.2",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "psycopg[binary]>=3.2.0",
+    "google-api-python-client>=2.150.0",
+    "google-auth>=2.35.0",
+    "cryptography>=43.0.0",
+    "bcrypt>=4.2.0",
+    "mcp>=1.2.0,<2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0", "pytest-asyncio>=0.24.0"]
+
+[tool.pytest.ini_options]
+markers = [
+    "postgres: PostgreSQL integration tests",
+]
+
+[build-system]
+requires = ["setuptools>=75.0.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["aeo*"]

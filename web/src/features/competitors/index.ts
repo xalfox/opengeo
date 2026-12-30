@@ -1,0 +1,1 @@
+export { CompetitorsTab } from "./CompetitorsTab";
