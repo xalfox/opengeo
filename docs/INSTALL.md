@@ -11,7 +11,7 @@ Python 3.12 and Node 22 are required only for local development and tests.
 ## Fresh install
 
 ```bash
-git clone https://github.com/xalfoxmiss/opengeo.git
+git clone https://github.com/xalfox/opengeo.git
 cd opengeo
 cp .env.example .env
 ```
