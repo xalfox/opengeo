@@ -54,15 +54,119 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Gitleaks
-        uses: gitleaks/gitleaks-action@v2
+      - name: Install Gitleaks
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_VERSION: "8.30.1"
+          GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+        run: |
+          set -euo pipefail
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$archive" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum -c -
+          tar -xzf "$archive" gitleaks
+          mkdir -p "$HOME/.local/bin"
+          install -m 0755 gitleaks "$HOME/.local/bin/gitleaks"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Gitleaks
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            echo "Shallow checkout cannot scan git history"
+            exit 1
+          fi
+
+          is_null_sha() {
+            case "${1:-}" in
+              ""|0000000000000000000000000000000000000000) return 0 ;;
+              *) return 1 ;;
+            esac
+          }
+
+          # Walk every commit from start through end, including a root start
+          # that has no parent. Never pass <sha>^ unless that parent exists.
+          range_log_opts() {
+            local start="$1"
+            local end="$2"
+            if git rev-parse --verify --quiet "${start}^" >/dev/null; then
+              printf '%s' "${start}^..${end}"
+            else
+              printf '%s' "${end}"
+            fi
+          }
+
+          scan() {
+            local label="$1"
+            shift
+            local log
+            log="$(mktemp)"
+            local status=0
+            set +e
+            gitleaks detect \
+              --source . \
+              --config .gitleaks.toml \
+              --redact \
+              --verbose \
+              --no-banner \
+              --no-color \
+              --exit-code 1 \
+              "$@" >"$log" 2>&1
+            status=$?
+            set -e
+            cat "$log"
+            local plain commits
+            # GitHub Actions can still colorize logs; strip ANSI before parsing.
+            plain="$(sed 's/\x1b\[[0-9;]*m//g' "$log")"
+            commits="$(printf '%s\n' "$plain" | sed -n 's/.*[^0-9]\([0-9][0-9]*\) commits scanned\..*/\1/p' | tail -n 1)"
+            if [ -z "${commits}" ] || [ "${commits}" -eq 0 ]; then
+              echo "Gitleaks ${label} scanned ${commits:-unknown} commits; refusing an empty scan"
+              exit 1
+            fi
+            if printf '%s\n' "$plain" | grep -q 'scanned ~0 bytes'; then
+              echo "Gitleaks ${label} scanned ~0 bytes; refusing an empty scan"
+              exit 1
+            fi
+            if [ "$status" -ne 0 ]; then
+              exit "$status"
+            fi
+          }
+
+          echo "Root commits reachable from HEAD:"
+          git rev-list --max-parents=0 HEAD
+          echo "Scanning full history reachable from HEAD"
+          scan "full-history"
+
+          case "$EVENT_NAME" in
+            pull_request)
+              if is_null_sha "$PR_BASE_SHA" || is_null_sha "$PR_HEAD_SHA"; then
+                echo "Pull request is missing base or head SHA"
+                exit 1
+              fi
+              git cat-file -e "${PR_BASE_SHA}^{commit}"
+              git cat-file -e "${PR_HEAD_SHA}^{commit}"
+              start="$(git merge-base "$PR_BASE_SHA" "$PR_HEAD_SHA")"
+              echo "Scanning pull request range ${start}..${PR_HEAD_SHA}"
+              scan "pull-request-range" --log-opts="$(range_log_opts "$start" "$PR_HEAD_SHA")"
+              ;;
+            push)
+              if is_null_sha "$PUSH_BEFORE"; then
+                echo "Push has no previous tip; full history scan already covered the root commit"
+              else
+                git cat-file -e "${PUSH_BEFORE}^{commit}"
+                echo "Scanning push range ${PUSH_BEFORE}..HEAD"
+                scan "push-range" --log-opts="$(range_log_opts "$PUSH_BEFORE" "HEAD")"
+              fi
+              ;;
+          esac
 
   postgres:
     runs-on: ubuntu-latest
