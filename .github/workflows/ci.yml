@@ -117,18 +117,21 @@ jobs:
               --redact \
               --verbose \
               --no-banner \
+              --no-color \
               --exit-code 1 \
               "$@" >"$log" 2>&1
             status=$?
             set -e
             cat "$log"
-            local commits
-            commits="$(sed -n 's/.* \([0-9][0-9]*\) commits scanned\./\1/p' "$log" | tail -n 1)"
+            local plain commits
+            # GitHub Actions can still colorize logs; strip ANSI before parsing.
+            plain="$(sed 's/\x1b\[[0-9;]*m//g' "$log")"
+            commits="$(printf '%s\n' "$plain" | sed -n 's/.*[^0-9]\([0-9][0-9]*\) commits scanned\..*/\1/p' | tail -n 1)"
             if [ -z "${commits}" ] || [ "${commits}" -eq 0 ]; then
               echo "Gitleaks ${label} scanned ${commits:-unknown} commits; refusing an empty scan"
               exit 1
             fi
-            if grep -q 'scanned ~0 bytes' "$log"; then
+            if printf '%s\n' "$plain" | grep -q 'scanned ~0 bytes'; then
               echo "Gitleaks ${label} scanned ~0 bytes; refusing an empty scan"
               exit 1
             fi
